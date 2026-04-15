@@ -1,0 +1,26 @@
+# ── Core ML ───────────────────────────────────────────────────────────────────
+torch>=2.1.0
+torchaudio>=2.1.0
+transformers>=4.40.0
+accelerate>=0.27.0
+
+# ── STT ───────────────────────────────────────────────────────────────────────
+openai-whisper
+ffmpeg-python
+
+# ── LLM (Ollama client) ───────────────────────────────────────────────────────
+ollama
+
+# ── Audio recording & processing ──────────────────────────────────────────────
+sounddevice
+soundfile
+pydub
+numpy
+
+# ── UI ────────────────────────────────────────────────────────────────────────
+streamlit>=1.32.0
+streamlit-audiorecorder
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+requests
+python-dotenv
