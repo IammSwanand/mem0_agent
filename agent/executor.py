@@ -78,12 +78,19 @@ class Executor:
         """
         results: list[ToolResult] = []
 
-        for intent in intent_result.intents:
-            
-            if intent == "create_file" and "summarize" in intent_result.intents:
+        # ── Pre-process compound commands ──────────────────────────────────────
+        entities = intent_result.entities.copy()
+        intents  = list(intent_result.intents)
+        self._link_compound_entities(intents, entities)
+
+        for intent in intents:
+
+            # Skip create_file when summarize is present — the summarizer
+            # handles file saving internally via its save_to parameter.
+            if intent == "create_file" and "summarize" in intents:
                 continue
 
-            result = self._execute_single(intent, intent_result.entities, transcription)
+            result = self._execute_single(intent, entities, transcription)
             results.append(result)
 
             # Log to session memory
@@ -100,6 +107,47 @@ class Executor:
             self.memory.add_turn(transcription, results[0].output or "")
 
         return results
+
+    # ── Compound entity linking ────────────────────────────────────────────────
+
+    @staticmethod
+    def _link_compound_entities(intents: list[str], entities: dict) -> None:
+        """
+        Mutate entities so compound intents work together correctly.
+
+        Example: "Write a Python sort function and create a folder called algorithms"
+          - write_code needs filename → "sort.py"
+          - create_file needs folder  → "algorithms"
+          - After linking: filename becomes "algorithms/sort.py" so the code
+            is saved inside the folder.
+
+        Also reorders intents so create_file (folder) runs before write_code,
+        ensuring the folder exists first.
+        """
+        if "write_code" not in intents or "create_file" not in intents:
+            return
+
+        folder   = entities.get("folder")
+        filename = entities.get("filename")
+
+        if not folder:
+            return
+
+        # Prepend folder path to the code filename
+        if filename:
+            # Avoid double-prepending (e.g. if LLM already set "algorithms/sort.py")
+            if not filename.startswith(f"{folder}/"):
+                entities["filename"] = f"{folder}/{filename}"
+        else:
+            # No filename yet — code_gen.py will auto-generate one; set it
+            # later by just storing the folder prefix. We do this by setting
+            # a _folder_prefix that _handle_write_code can pick up.
+            entities["_folder_prefix"] = folder
+
+        # Reorder: create_file (folder) should run before write_code
+        if intents.index("create_file") > intents.index("write_code"):
+            intents.remove("create_file")
+            intents.insert(intents.index("write_code"), "create_file")
 
     # ── Single intent dispatch ─────────────────────────────────────────────────
 
@@ -184,12 +232,32 @@ class Executor:
             entities.get("description")
             or transcription  # fall back to full transcription
         )
-        return generate_and_save(
+        filename = entities.get("filename")
+
+        # Compound support: if no explicit filename but a folder prefix exists,
+        # code_gen will auto-name the file and we prepend the folder later.
+        result = generate_and_save(
             description=description,
-            filename=entities.get("filename"),
+            filename=filename,
             language=entities.get("language"),
             client=self.client,
         )
+
+        # If code_gen auto-generated a filename and we have a folder prefix,
+        # move the file into the correct folder.
+        folder_prefix = entities.get("_folder_prefix")
+        if folder_prefix and result.success and result.filepath and not filename:
+            import shutil
+            from pathlib import Path
+            old_path = Path(result.filepath)
+            new_dir  = old_path.parent / folder_prefix
+            new_dir.mkdir(parents=True, exist_ok=True)
+            new_path = new_dir / old_path.name
+            shutil.move(str(old_path), str(new_path))
+            result.filepath = str(new_path)
+            result.message = f"Code generated and saved to output/{folder_prefix}/{old_path.name}."
+
+        return result
 
     def _handle_summarize(self, entities: dict, transcription: str) -> ToolResult:
         content = (

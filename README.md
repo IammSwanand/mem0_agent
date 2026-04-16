@@ -4,39 +4,55 @@ A fully **local, privacy-first** voice AI agent that converts spoken commands in
 
 > **No API keys. No cloud. No data leaves your machine.**
 
----
+## Installation & Setup
 
-<!-- ## Table of Contents
+### 1. Clone the Repository
 
-- [Key Features](#key-features)
-- [Technology Stack](#technology-stack)
-- [System Architecture](#system-architecture)
-- [Project Structure](#project-structure)
-- [Prerequisites](#prerequisites)
-- [Installation & Setup](#installation--setup)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [Supported Intents](#supported-intents)
-- [Pipeline Walkthrough](#pipeline-walkthrough)
-- [Design Decisions](#design-decisions)
-- [Testing](#testing)
-- [Hardware Compatibility](#hardware-compatibility)
-- [Security & Sandboxing](#security--sandboxing)
-- [Future Scope](#future-scope)
-- [Dependencies](#dependencies)
-- [License](#license) -->
+```bash
+git clone https://github.com/IammSwanand/mem0_agent.git
+cd mem0_agent
+```
 
+### 2. Create a Virtual Environment
 
-## Technology Stack
+```bash
+python -m venv .venv
 
-| Layer | Technology |
-|---|---|
-| **Frontend** | Streamlit 1.56+ |
-| **Speech-to-Text** | HuggingFace `transformers` + Whisper large-v3 |
-| **LLM Backend** | Ollama (llama3) |
-| **Audio Processing** | `soundfile`, `numpy`, `torchaudio` |
-| **ML Framework** | PyTorch (CUDA 12.x) |
-| **Language** | Python 3.10+ | Core application logic |
+# Windows
+.venv\Scripts\activate
+
+# macOS / Linux
+source .venv/bin/activate
+```
+
+### 3. Install Python Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+> **Windows + NVIDIA GPU**: If `torch` installs a CPU-only build, reinstall with CUDA support:
+> ```bash
+> pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+> ```
+
+### 4. Install and Start Ollama
+
+```bash
+# Download from https://ollama.com/download, then:
+ollama pull llama3
+ollama serve
+```
+
+This starts the local LLM server on `http://localhost:11434`.
+
+### 5. Launch the Application
+
+```bash
+streamlit run app.py
+```
+
+Open [http://localhost:8501](http://localhost:8501) in your browser. The Whisper model will be downloaded automatically on the first run (~3 GB).
 
 ---
 
@@ -97,6 +113,59 @@ The agent follows a **pipeline architecture** with four sequential stages, each 
                             │         output/ (sandboxed)      │
                             └──────────────────────────────────┘
 ```
+
+<!-- ## Table of Contents
+
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Installation & Setup](#installation--setup)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Supported Intents](#supported-intents)
+- [Pipeline Walkthrough](#pipeline-walkthrough)
+- [Design Decisions](#design-decisions)
+- [Testing](#testing)
+- [Hardware Compatibility](#hardware-compatibility)
+- [Security & Sandboxing](#security--sandboxing)
+- [Future Scope](#future-scope)
+- [Dependencies](#dependencies)
+- [License](#license) -->
+
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | Streamlit 1.56+ |
+| **Speech-to-Text** | HuggingFace `transformers` + Whisper large-v3 |
+| **LLM Backend** | Ollama (llama3) |
+| **Audio Processing** | `soundfile`, `numpy`, `torchaudio` |
+| **ML Framework** | PyTorch (CUDA 12.x) |
+| **Language** | Python 3.10+ | Core application logic |
+
+---
+
+## Supported Intents
+
+| Intent | Example Voice Commands |
+|---|---|
+| `create_file` | *"Create a file called notes.txt"*, *"Make a folder called projects"* |
+| `move_file` | *"Move quicksort.py into the python folder"*, *"Rename notes.txt to meeting_notes.txt"* |
+| `write_code` | *"Write a Python retry function"*, *"Generate a JavaScript fetch wrapper and save it to api.js"* |
+| `summarize` | *"Summarize this text: ..."*, *"Summarize this and save it to summary.txt"* (compound) |
+| `general_chat` | *"What's the difference between async and sync?"*, *"Explain recursion"* |
+
+### Compound Commands
+
+The classifier supports multi-intent commands in a single utterance:
+
+- *"Summarize this and save it to summary.txt"* → `[summarize, create_file]`
+- *"Write a Python sort function and create a folder called algorithms"* → `[write_code, create_file]`
+
+---
 
 ### Data Flow
 
@@ -161,58 +230,6 @@ mem0_agent/
 
 --- -->
 
-## Installation & Setup
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/IammSwanand/mem0_agent.git
-cd mem0_agent
-```
-
-### 2. Create a Virtual Environment
-
-```bash
-python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-
-# macOS / Linux
-source .venv/bin/activate
-```
-
-### 3. Install Python Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-> **Windows + NVIDIA GPU**: If `torch` installs a CPU-only build, reinstall with CUDA support:
-> ```bash
-> pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
-> ```
-
-### 4. Install and Start Ollama
-
-```bash
-# Download from https://ollama.com/download, then:
-ollama pull llama3
-ollama serve
-```
-
-This starts the local LLM server on `http://localhost:11434`.
-
-### 5. Launch the Application
-
-```bash
-streamlit run app.py
-```
-
-Open [http://localhost:8501](http://localhost:8501) in your browser. The Whisper model will be downloaded automatically on the first run (~3 GB).
-
----
-
 ## Configuration
 
 All settings are centralized in [`config.py`](config.py):
@@ -234,22 +251,6 @@ MAX_HISTORY = 6                               # number of past turns kept in LLM
 OUTPUT_DIR = "./output"                       # all file operations sandboxed here
 ```
 
-## Supported Intents
-
-| Intent | Example Voice Commands |
-|---|---|
-| `create_file` | *"Create a file called notes.txt"*, *"Make a folder called projects"* |
-| `move_file` | *"Move quicksort.py into the python folder"*, *"Rename notes.txt to meeting_notes.txt"* |
-| `write_code` | *"Write a Python retry function"*, *"Generate a JavaScript fetch wrapper and save it to api.js"* |
-| `summarize` | *"Summarize this text: ..."*, *"Summarize this and save it to summary.txt"* (compound) |
-| `general_chat` | *"What's the difference between async and sync?"*, *"Explain recursion"* |
-
-### Compound Commands
-
-The classifier supports multi-intent commands in a single utterance:
-
-- *"Summarize this and save it to summary.txt"* → `[summarize, create_file]`
-- *"Write a Python sort function and create a folder called algorithms"* → `[write_code, create_file]`
 
 
 <!-- ## Design Decisions

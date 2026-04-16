@@ -29,6 +29,33 @@ Rules:
 """
 
 
+# Keywords that indicate the "content" is just the raw voice command, not text to summarize
+_COMMAND_KEYWORDS = [
+    "summarize this", "summarize and save", "summarize it",
+    "save it to", "save to", "create a file",
+]
+
+
+def _is_likely_command(text: str) -> bool:
+    """
+    Detect if the given text is just a voice command rather than actual
+    content to summarize. Returns True if the text is too short or matches
+    common command patterns.
+    """
+    stripped = text.strip().lower()
+
+    # Too short to be meaningful content (likely just the command itself)
+    if len(stripped.split()) < 8:
+        return True
+
+    # Check if the text is dominated by command keywords
+    for keyword in _COMMAND_KEYWORDS:
+        if stripped.startswith(keyword):
+            return True
+
+    return False
+
+
 def summarize(
     content: str,
     save_to: Optional[str] = None,
@@ -50,7 +77,22 @@ def summarize(
     if not content or not content.strip():
         return ToolResult(
             success=False,
-            message="No content provided to summarize. Please include text in your request.",
+            message=(
+                "No content provided to summarize. "
+                "Please say something like: 'Summarize this: [your text here]'"
+            ),
+        )
+
+    # ── Detect if the user forgot to provide actual text ──────────────────────
+    if _is_likely_command(content):
+        return ToolResult(
+            success=False,
+            message=(
+                "It looks like you asked to summarize, but didn't include the text. "
+                "Please try again with the text to summarize, for example:\n"
+                "'Summarize this and save to summary.txt: Python is a high-level "
+                "programming language used for web development, data science, and AI.'"
+            ),
         )
 
     prompt = f"Summarize the following text:\n\n{content.strip()}"

@@ -59,11 +59,14 @@ class Transcriber:
     avoiding repeated model loading overhead.
     """
 
-    def __init__(self, model_id: str = STT_MODEL_ID):
+    def __init__(self, model_id: str = STT_MODEL_ID, eager_load: bool = False):
         self.model_id = model_id
         self.device = DEVICE
-        self._pipe = None  # lazy-loaded on first call
+        self._pipe = None  # lazy-loaded on first call (unless eager_load=True)
         logger.info(f"Transcriber ready (device={self.device}, model={self.model_id})")
+
+        if eager_load:
+            self.warmup()
 
     # ── Model loading ──────────────────────────────────────────────────────────
 
@@ -254,6 +257,30 @@ class Transcriber:
         return TranscriptionResult(text=text, success=True, language=detected_lang)
 
     # ── Utility ───────────────────────────────────────────────────────────────
+
+    def warmup(self) -> None:
+        """
+        Eagerly load the model AND run a tiny dummy inference to pre-compile
+        CUDA kernels and JIT graphs. This eliminates the 2-3 minute lag on
+        the first real transcription.
+
+        Call this once at app startup (inside a loading spinner).
+        """
+        self._load_model()
+
+        # Run a short silent audio through the pipeline to warm up CUDA.
+        # 0.5 seconds of silence at 16kHz is enough to trigger compilation.
+        dummy_audio = np.zeros(8000, dtype=np.float32)  # 0.5s of silence
+        try:
+            self._pipe(
+                {"array": dummy_audio, "sampling_rate": 16000},
+                generate_kwargs={"task": STT_TASK},
+                return_timestamps=False,
+            )
+            logger.info("Whisper warmup complete — CUDA kernels compiled.")
+        except Exception as e:
+            # Warmup failure is non-fatal; the first real call will just be slower
+            logger.warning(f"Whisper warmup inference failed (non-fatal): {e}")
 
     def unload(self) -> None:
         """Free GPU memory by unloading the model."""

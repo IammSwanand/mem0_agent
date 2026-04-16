@@ -189,12 +189,16 @@ def inject_css() -> None:
 # Cached resource loaders  (shared for entire Streamlit session)
 # ══════════════════════════════════════════════════════════════════════════════
 
-@st.cache_resource(show_spinner="Loading Whisper STT model -- first run only...")
+@st.cache_resource(show_spinner="Loading Whisper STT model + warming up CUDA -- first run only...")
 def load_transcriber():
-    """Lazy-import Transcriber so the app boots even without transformers installed."""
+    """
+    Import and eagerly load the Transcriber with warmup so the first
+    recording is fast. The loading spinner runs only once (cached).
+    """
     try:
         from agent.stt.transcriber import Transcriber  # noqa: PLC0415
-        return Transcriber()
+        transcriber = Transcriber(eager_load=True)
+        return transcriber
     except ImportError as exc:
         st.error(
             f"**STT model unavailable:** {exc}\n\n"
