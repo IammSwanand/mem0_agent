@@ -62,6 +62,7 @@ Your job: analyze the user's transcribed speech and return a JSON object — not
 
 SUPPORTED INTENTS:
 - create_file   : user wants to create a file or folder
+- move_file     : user wants to move or rename a file or folder
 - write_code    : user wants code generated and saved to a file
 - summarize     : user wants text summarized
 - general_chat  : anything else (greetings, questions, conversation)
@@ -72,6 +73,8 @@ ENTITIES to extract (include only what's mentioned):
 - description   : what the code/file should contain
 - content       : text to summarize (if provided inline)
 - folder        : folder name (if user says "create a folder")
+- source        : source file/folder path for move/rename operations
+- destination   : destination file/folder path for move/rename operations
 
 COMPOUND COMMANDS: If the user wants multiple actions (e.g. "summarize and save"),
 list ALL intents in order.
@@ -84,7 +87,9 @@ RESPONSE FORMAT — return ONLY this JSON, no explanation, no markdown:
     "language": "<lang or null>",
     "description": "<description or null>",
     "content": "<content or null>",
-    "folder": "<folder or null>"
+    "folder": "<folder or null>",
+    "source": "<source or null>",
+    "destination": "<destination or null>"
   }}
 }}
 
@@ -104,6 +109,12 @@ Output: {{"intents": ["general_chat"], "entities": {{}}}}
 
 Input: "Create a folder called projects"
 Output: {{"intents": ["create_file"], "entities": {{"folder": "projects"}}}}
+
+Input: "Move the quicksort.py file into the python folder"
+Output: {{"intents": ["move_file"], "entities": {{"source": "quicksort.py", "destination": "python/quicksort.py"}}}}
+
+Input: "Rename notes.txt to meeting_notes.txt"
+Output: {{"intents": ["move_file"], "entities": {{"source": "notes.txt", "destination": "meeting_notes.txt"}}}}
 """
 
 

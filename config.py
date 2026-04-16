@@ -27,6 +27,7 @@ OLLAMA_TIMEOUT   = 60             # seconds
 # ── Supported intents ─────────────────────────────────────────────────────────
 INTENTS = [
     "create_file",    # create a blank file or folder
+    "move_file",      # move/rename a file or folder
     "write_code",     # generate code and save to file
     "summarize",      # summarize provided text
     "general_chat",   # open-ended conversation

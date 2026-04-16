@@ -36,10 +36,10 @@ def main():
 
     client = OllamaClient()
     if not client.is_available():
-        print("❌ Ollama is not running. Start it with: ollama serve")
+        print("[FAIL] Ollama is not running. Start it with: ollama serve")
         sys.exit(1)
 
-    print(f"✅ Ollama connected  (model: {client.model})\n")
+    print(f"[OK] Ollama connected  (model: {client.model})\n")
 
     classifier = IntentClassifier(client)
     passed = 0
@@ -48,7 +48,7 @@ def main():
         result = classifier.classify(text)
 
         ok = result.primary_intent == expected
-        status = "✅" if ok else "❌"
+        status = "[PASS]" if ok else "[FAIL]"
         if ok:
             passed += 1
 
