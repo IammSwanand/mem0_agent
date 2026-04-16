@@ -6,7 +6,7 @@ A fully **local, privacy-first** voice AI agent that converts spoken commands in
 
 ---
 
-## Table of Contents
+<!-- ## Table of Contents
 
 - [Key Features](#key-features)
 - [Technology Stack](#technology-stack)
@@ -24,35 +24,18 @@ A fully **local, privacy-first** voice AI agent that converts spoken commands in
 - [Security & Sandboxing](#security--sandboxing)
 - [Future Scope](#future-scope)
 - [Dependencies](#dependencies)
-- [License](#license)
+- [License](#license) -->
 
----
-
-## Key Features
-
-| Feature | Description |
-|---|---|
-| **Speech-to-Text** | HuggingFace Whisper large-v3 via `transformers` pipeline — GPU-accelerated, local inference |
-| **Intent Classification** | Local Ollama LLM (llama3) with structured JSON output and few-shot prompting |
-| **Tool Execution Engine** | Modular tool dispatch — file creation, code generation, text summarization, file operations, general chat |
-| **Compound Commands** | Multi-intent parsing in a single utterance: *"Summarize this and save it to summary.txt"* |
-| **Human-in-the-Loop** | Confirmation dialog before any filesystem write operation |
-| **Session Memory** | LLM conversation history (configurable depth) + action log across turns |
-| **Graceful Degradation** | Handles silent audio, unintelligible speech, offline Ollama, and unknown intents with clear user feedback |
-| **Safety Sandbox** | All file I/O restricted to `output/` — path traversal attempts are detected and blocked |
-| **Streamlit UI** | Step-by-step pipeline visualization with live status, session log, and output file browser |
-
----
 
 ## Technology Stack
 
-| Layer | Technology | Purpose |
-|---|---|---|
-| **Frontend** | Streamlit 1.56+ | Interactive web UI with real-time pipeline feedback |
-| **Speech-to-Text** | HuggingFace `transformers` + Whisper large-v3 | Local, GPU-accelerated speech recognition |
-| **LLM Backend** | Ollama (llama3) | Local intent classification, code generation, summarization, chat |
-| **Audio Processing** | `soundfile`, `numpy`, `torchaudio` | Audio loading, resampling, format conversion |
-| **ML Framework** | PyTorch (CUDA 12.x) | GPU inference for Whisper and Ollama |
+| Layer | Technology |
+|---|---|
+| **Frontend** | Streamlit 1.56+ |
+| **Speech-to-Text** | HuggingFace `transformers` + Whisper large-v3 |
+| **LLM Backend** | Ollama (llama3) |
+| **Audio Processing** | `soundfile`, `numpy`, `torchaudio` |
+| **ML Framework** | PyTorch (CUDA 12.x) |
 | **Language** | Python 3.10+ | Core application logic |
 
 ---
@@ -65,54 +48,54 @@ The agent follows a **pipeline architecture** with four sequential stages, each 
                             ┌─────────────────────────────────────┐
                             │         Streamlit UI (app.py)       │
                             │                                     │
-                            │  ┌─────────┐  ┌──────┐  ┌───────┐  │
-                            │  │  Audio  │  │Result│  │Sidebar│  │
-                            │  │  Input  │  │Panel │  │  Log  │  │
-                            │  └────┬────┘  └──────┘  └───────┘  │
+                            │  ┌─────────┐  ┌──────┐  ┌───────┐   │
+                            │  │  Audio  │  │Result│  │Sidebar│   │
+                            │  │  Input  │  │Panel │  │  Log  │   │
+                            │  └────┬────┘  └──────┘  └───────┘   │
                             └───────┼─────────────────────────────┘
                                     │ audio bytes
                                     ▼
-                    ┌───────────────────────────────────┐
-                    │  Stage 1: Speech-to-Text (STT)    │
-                    │  agent/stt/transcriber.py          │
-                    │  Whisper large-v3 (HuggingFace)    │
-                    │  GPU: ~6GB VRAM, ~2-4s latency     │
-                    └───────────────┬───────────────────┘
-                                    │ transcribed text
-                                    ▼
-                    ┌───────────────────────────────────┐
-                    │  Stage 2: Intent Classification    │
-                    │  agent/intent/classifier.py        │
-                    │  Ollama llama3 (JSON mode)          │
-                    │  Few-shot prompted, temp=0.1        │
-                    └───────────────┬───────────────────┘
-                                    │ IntentResult (intents + entities)
-                                    ▼
-                    ┌───────────────────────────────────┐
-                    │  Stage 3: Human-in-the-Loop       │
-                    │  (for file-writing intents only)   │
-                    │  UI confirmation dialog             │
-                    └───────────────┬───────────────────┘
-                                    │ confirmed
-                                    ▼
-                    ┌───────────────────────────────────┐
-                    │  Stage 4: Tool Execution           │
-                    │  agent/executor.py                  │
-                    │  Routes to: file_ops, code_gen,     │
-                    │  summarizer, ollama_client (chat)    │
-                    └───────────────┬───────────────────┘
-                                    │
-                         ┌──────────┼──────────┐
-                         ▼          ▼          ▼
-                    ┌─────────┐ ┌────────┐ ┌──────────┐
-                    │file_ops │ │code_gen│ │summarizer│
-                    │move_file│ │        │ │          │
-                    └────┬────┘ └───┬────┘ └────┬─────┘
-                         │         │           │
-                         ▼         ▼           ▼
-                    ┌──────────────────────────────────┐
-                    │         output/ (sandboxed)       │
-                    └──────────────────────────────────┘
+                            ┌─────────────────────────────────────┐
+                            │  Stage 1: Speech-to-Text (STT)      │
+                            │  agent/stt/transcriber.py           │
+                            │  Whisper large-v3 (HuggingFace)     │
+                            │  GPU: ~6GB VRAM, ~2-4s latency      │
+                            └───────────────┬─────────────────────┘
+                                            │ transcribed text
+                                            ▼
+                            ┌─────────────────────────────────────┐
+                            │  Stage 2: Intent Classification     │
+                            │  agent/intent/classifier.py         │
+                            │  Ollama llama3 (JSON mode)          │
+                            │  Few-shot prompted, temp=0.1        │
+                            └───────────────┬─────────────────────┘
+                                            │ IntentResult (intents + entities)
+                                            ▼
+                            ┌─────────────────────────────────────┐
+                            │  Stage 3: Human-in-the-Loop         │
+                            │  (for file-writing intents only)    │
+                            │  UI confirmation dialog             │
+                            └───────────────┬─────────────────────┘
+                                            │ confirmed
+                                            ▼
+                            ┌─────────────────────────────────────┐
+                            │  Stage 4: Tool Execution            │
+                            │  agent/executor.py                  │
+                            │  Routes to: file_ops, code_gen,     │
+                            │  summarizer, ollama_client (chat)   │
+                            └───────────────┬─────────────────────┘
+                                            │
+                                ┌──────────┼──────────┐
+                                ▼          ▼          ▼
+                            ┌─────────┐ ┌────────┐ ┌──────────┐
+                            │file_ops │ │code_gen│ │summarizer│
+                            │move_file│ │        │ │          │
+                            └────┬────┘ └───┬────┘ └────┬─────┘
+                                    │         │           │
+                                  ▼         ▼           ▼
+                            ┌──────────────────────────────────┐
+                            │         output/ (sandboxed)      │
+                            └──────────────────────────────────┘
 ```
 
 ### Data Flow
@@ -161,7 +144,7 @@ mem0_agent/
     └── test_tools.py               # End-to-end tool execution tests
 ```
 
----
+<!-- ---
 
 ## Prerequisites
 
@@ -176,7 +159,7 @@ mem0_agent/
 
 > **No GPU?** The system auto-detects and falls back to CPU. STT will be slower (~15-40s per clip) but fully functional.
 
----
+--- -->
 
 ## Installation & Setup
 
@@ -251,19 +234,6 @@ MAX_HISTORY = 6                               # number of past turns kept in LLM
 OUTPUT_DIR = "./output"                       # all file operations sandboxed here
 ```
 
----
-
-## Usage
-
-1. **Start Ollama** in a separate terminal: `ollama serve`
-2. **Launch the app**: `streamlit run app.py`
-3. **Provide audio input** — either upload a file (WAV, MP3, M4A, OGG, FLAC, WebM) or record via browser microphone
-4. **Click "Process Audio"** — the pipeline runs: transcription -> intent classification -> execution
-5. **Confirm file operations** — any write action shows a confirmation dialog before proceeding
-6. **View results** — generated code, summaries, and chat responses are displayed inline with file paths
-
----
-
 ## Supported Intents
 
 | Intent | Example Voice Commands |
@@ -281,40 +251,8 @@ The classifier supports multi-intent commands in a single utterance:
 - *"Summarize this and save it to summary.txt"* → `[summarize, create_file]`
 - *"Write a Python sort function and create a folder called algorithms"* → `[write_code, create_file]`
 
----
 
-## Pipeline Walkthrough
-
-**User says:** *"Write a Python retry function and save it to retry.py"*
-
-```
-Step 1 — STT
-  Whisper large-v3 transcribes: "Write a Python retry function and save it to retry.py"
-
-Step 2 — Intent Classification
-  Ollama llama3 returns:
-    {
-      "intents": ["write_code"],
-      "entities": {
-        "filename": "retry.py",
-        "language": "python",
-        "description": "a retry function"
-      }
-    }
-
-Step 3 — Human-in-the-Loop
-  UI shows: "This will create/write to output/retry.py. Proceed?" [Confirm] [Cancel]
-
-Step 4 — Tool Execution
-  code_gen calls Ollama -> generates Python code -> saves to output/retry.py
-
-Step 5 — Result Display
-  UI displays: generated code with syntax highlighting + saved file path
-```
-
----
-
-## Design Decisions
+<!-- ## Design Decisions
 
 | Decision | Rationale |
 |---|---|
@@ -328,44 +266,22 @@ Step 5 — Result Display
 | **Session memory** | Configurable conversation history depth enables multi-turn chat without unbounded context growth |
 | **Graceful degradation** | Silent audio, offline services, and parse failures all produce clear, actionable user feedback instead of crashes |
 
----
+--- -->
 
-## Testing
+## Key Features
 
-```bash
-# Test STT pipeline (requires GPU / CPU fallback)
-python tests/test_stt.py
-
-# Test intent classifier (requires Ollama running)
-python tests/test_intent.py
-
-# Test all tools end-to-end (requires Ollama running)
-python tests/test_tools.py
-```
-
-Each test module can run independently. The intent classifier test validates accuracy across 7 representative inputs covering all supported intents.
-
----
-
-## Hardware Compatibility
-
-| Configuration | Performance |
+| Feature | Description |
 |---|---|
-| **RTX 4060/4070 (8 GB VRAM)** | Whisper: ~2-4s per 10s clip. Recommended setup. |
-| **GPU with < 6 GB VRAM** | Set `STT_MODEL_ID = "openai/whisper-medium"` in config.py (~3 GB VRAM) |
-| **CPU Only** | Auto-detected. Whisper: ~15-40s per clip. No config change needed. |
-| **API-Based STT (alternative)** | Swap `agent/stt/transcriber.py` internals for a Groq/OpenAI Whisper API call — pipeline is unaffected |
+| **Speech-to-Text** | HuggingFace Whisper large-v3 via `transformers` pipeline — GPU-accelerated, local inference |
+| **Intent Classification** | Local Ollama LLM (llama3) with structured JSON output and few-shot prompting |
+| **Tool Execution Engine** | Modular tool dispatch — file creation, code generation, text summarization, file operations, general chat |
+| **Compound Commands** | Multi-intent parsing in a single utterance: *"Summarize this and save it to summary.txt"* |
+| **Human-in-the-Loop** | Confirmation dialog before any filesystem write operation |
+| **Session Memory** | LLM conversation history (configurable depth) + action log across turns |
+| **Graceful Degradation** | Handles silent audio, unintelligible speech, offline Ollama, and unknown intents with clear user feedback |
+| **Safety Sandbox** | All file I/O restricted to `output/` — path traversal attempts are detected and blocked |
+| **Streamlit UI** | Step-by-step pipeline visualization with live status, session log, and output file browser |
 
----
-
-## Security & Sandboxing
-
-- **Filesystem sandbox**: All file operations are restricted to the `output/` directory via `_safe_path()` validation
-- **Path traversal protection**: Attempts like `../../system.py` are detected and blocked before any I/O occurs
-- **Confirmation gates**: Every `create_file`, `write_code`, and `move_file` action requires explicit user confirmation in the UI
-- **No network exposure**: The agent makes no external network calls — Ollama and Whisper run entirely on localhost
-
----
 
 ## Future Scope
 
@@ -400,17 +316,12 @@ This decouples the UI from the backend, enabling integration with third-party cl
 
 ---
 
-## Dependencies
+## Security & Sandboxing
 
-| Package | Purpose |
-|---|---|
-| `transformers` | HuggingFace Whisper pipeline |
-| `torch`, `torchaudio` | PyTorch GPU inference |
-| `accelerate` | HuggingFace model loading optimization |
-| `soundfile`, `numpy` | Audio I/O and processing |
-| `streamlit` | Web UI framework |
-| `ollama` | Official Ollama Python client |
-| `requests` | Ollama REST API communication |
+- **Filesystem sandbox**: All file operations are restricted to the `output/` directory via `_safe_path()` validation
+- **Path traversal protection**: Attempts like `../../system.py` are detected and blocked before any I/O occurs
+- **Confirmation gates**: Every `create_file`, `write_code`, and `move_file` action requires explicit user confirmation in the UI
+- **No network exposure**: The agent makes no external network calls — Ollama and Whisper run entirely on localhost
 
 ---
 
